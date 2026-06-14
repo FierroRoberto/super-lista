@@ -299,108 +299,127 @@ const BASE = [
 ];
 
 /* ══════════════════════════════════════════════
-   ESTADO
+   ESTADO — modelo unificado
+   S.lists[sid] = [{n, q, p, done}, ...]
+   Una sola lista por tienda, con TODO: nombre,
+   piezas, precio y estado de check. Sin overrides,
+   sin extras, sin customOrder — un solo arreglo
+   que se edita por índice directamente.
 ══════════════════════════════════════════════ */
-const LS_KEY = 'superLista_v5';
+const LS_KEY = 'superLista_v6';
 let S = {
-  checks:{}, overrides:{},
-  // extras[sid] = array de {n,q,p} — artículos personalizados en ORDEN
-  extras:{},
+  lists:{},               // {walmart:[{n,q,p,done}], sams:[...], ...}
   fileId:'', clientId:'',
   token:'', tokenAt:0, lastVer:0
 };
 let STORES=[], tab=-1, editMode=false;
 let syncSt='off', pollTmr=null, writeTmr=null;
 
+/* Crea la lista inicial de una tienda a partir de BASE */
+function seedList(b){
+  return b.items.map(it => ({ n:it.n, q:it.q, p:it.p, done:false }));
+}
+
 function loadS() {
   try {
     const raw = localStorage.getItem(LS_KEY);
-    if (raw) S = {...S, ...JSON.parse(raw)};
-    else {
-      // migración versiones anteriores
-      for (const k of ['superLista_v4','superLista_v3','superLista_v2']) {
+    if (raw) {
+      S = {...S, ...JSON.parse(raw)};
+    } else {
+      // Migración desde versiones anteriores (v5/v4/v3/v2)
+      let migrated = false;
+      for (const k of ['superLista_v5','superLista_v4','superLista_v3','superLista_v2']) {
         const old = localStorage.getItem(k);
         if (!old) continue;
         try {
           const o = JSON.parse(old);
-          if (o.checks)       S.checks    = o.checks;
-          if (o.overrides)    S.overrides = o.overrides;
-          if (o.driveFileId)  S.fileId    = o.driveFileId;
-          if (o.oauthClientId)S.clientId  = o.oauthClientId;
-          if (o.extras||o.customItems) S.extras = o.extras||o.customItems;
+          if (o.fileId)      S.fileId   = o.fileId;
+          if (o.driveFileId) S.fileId   = o.driveFileId;
+          if (o.clientId)    S.clientId = o.clientId;
+          if (o.oauthClientId) S.clientId = o.oauthClientId;
+          // Reconstruir lists desde el modelo viejo (extras + overrides + checks)
+          S.lists = {};
+          BASE.forEach(b=>{
+            const hasCustom = o.customOrder && o.customOrder[b.id];
+            let items;
+            if (hasCustom && o.extras && o.extras[b.id]) {
+              items = o.extras[b.id];
+            } else {
+              const baseItems = b.items.map((it,i)=>{
+                const ov = (o.overrides && o.overrides[b.id+'_'+i]) || {};
+                return { n:it.n, q:ov.q??it.q, p:ov.p??it.p };
+              });
+              const extra = (o.extras && o.extras[b.id]) || [];
+              items = [...baseItems, ...extra];
+            }
+            S.lists[b.id] = items.map((it,i)=>({
+              n:it.n, q:it.q, p:it.p,
+              done: !!(o.checks && o.checks[b.id+'_'+i])
+            }));
+          });
+          migrated = true;
         } catch(e){}
         break;
       }
+      if (!migrated) {
+        S.lists = {};
+        BASE.forEach(b => { S.lists[b.id] = seedList(b); });
+      }
     }
   } catch(e){}
+
+  // Asegurar que todas las tiendas tengan lista (por si BASE creció)
+  BASE.forEach(b => { if (!S.lists[b.id]) S.lists[b.id] = seedList(b); });
+
   buildStores();
 }
+
 function saveS() {
   try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch(e){}
 }
 
-/* ══════════════════════════════════════════════
-   BUILD STORES
-   extras[sid] guarda los ítems extra con su orden actual.
-   overrides[sid_i] guarda ediciones de q/p para ítems base.
-   Para ítems extra, las ediciones se guardan directo en el array.
-══════════════════════════════════════════════ */
+/* STORES = vista de solo-lectura para render, basada en S.lists */
 function buildStores() {
-  STORES = BASE.map(b => {
-    const extraItems = S.extras[b.id] || [];
-    const allItems   = [...b.items, ...extraItems];
-    return {
-      ...b,
-      items: allItems.map((item, i) => {
-        // Solo aplicar overrides a ítems base (índice < b.items.length)
-        if (i < b.items.length) {
-          const ov = S.overrides[b.id+'_'+i] || {};
-          return { n:item.n, q:ov.q??item.q, p:ov.p??item.p, base:true };
-        }
-        // Ítems extra — sus propiedades ya están actualizadas en S.extras
-        return { ...item, base:false };
-      })
-    };
-  });
+  STORES = BASE.map(b => ({
+    id: b.id, name: b.name, emoji: b.emoji, c: b.c, prices: b.prices,
+    items: (S.lists[b.id] || []).map(it => ({ n:it.n, q:it.q, p:it.p }))
+  }));
 }
 
 /* ══════════════════════════════════════════════
    CHECKS
 ══════════════════════════════════════════════ */
-function ck(sid,i){ return !!S.checks[sid+'_'+i]; }
+function ck(sid,i){
+  const list = S.lists[sid];
+  return !!(list && list[i] && list[i].done);
+}
 
 function toggle(sid,i){
   if(editMode) return;
-  S.checks[sid+'_'+i] = !S.checks[sid+'_'+i];
+  const list = S.lists[sid];
+  if (!list || !list[i]) return;
+  list[i].done = !list[i].done;
   saveS(); render(); schedWrite();
 }
 
 function resetStore(sid){
-  Object.keys(S.checks).forEach(k=>{ if(k.startsWith(sid+'_')) delete S.checks[k]; });
+  const list = S.lists[sid];
+  if (!list) return;
+  list.forEach(it => it.done = false);
   saveS(); render(); schedWrite();
 }
 
 /* ══════════════════════════════════════════════
-   EDICIÓN — cantidad y precio
+   EDICIÓN — cantidad y precio (directo sobre la lista)
 ══════════════════════════════════════════════ */
 function setQty(sid,i,delta){
-  const store = STORES.find(s=>s.id===sid);
-  const cur   = store.items[i].q;
-  const next  = Math.max(1, cur+delta);
-  if (next===cur) return;
-  const baseLen = BASE.find(b=>b.id===sid).items.length;
-  if (i < baseLen) {
-    // ítem base → usar overrides
-    const key = sid+'_'+i;
-    if (!S.overrides[key]) S.overrides[key]={};
-    S.overrides[key].q = next;
-  } else {
-    // ítem extra → editar directo en extras
-    const ei = i - baseLen;
-    if (!S.extras[sid]) S.extras[sid]=[];
-    S.extras[sid][ei].q = next;
-  }
-  buildStores(); saveS(); schedWrite();
+  const list = S.lists[sid];
+  if (!list || !list[i]) return;
+  const next = Math.max(1, (list[i].q||1) + delta);
+  if (next === list[i].q) return;
+  list[i].q = next;
+  saveS(); schedWrite();
+  buildStores();
   const el = document.getElementById('qv_'+sid+'_'+i);
   if(el) el.textContent = next;
   updateTotals();
@@ -409,141 +428,46 @@ function setQty(sid,i,delta){
 function setPrice(sid,i,val){
   const v = parseInt(val,10);
   if(isNaN(v)||v<0) return;
-  const baseLen = BASE.find(b=>b.id===sid).items.length;
-  if (i < baseLen) {
-    const key = sid+'_'+i;
-    if(!S.overrides[key]) S.overrides[key]={};
-    S.overrides[key].p = v;
-  } else {
-    const ei = i - baseLen;
-    if(!S.extras[sid]) S.extras[sid]=[];
-    S.extras[sid][ei].p = v;
-  }
-  buildStores(); saveS(); schedWrite();
+  const list = S.lists[sid];
+  if (!list || !list[i]) return;
+  list[i].p = v;
+  saveS(); schedWrite();
+  buildStores();
   updateTotals();
 }
 
 /* ══════════════════════════════════════════════
    MOVER ARTÍCULO (arriba / abajo)
-   Solo funciona en ítems extra (los de BASE no se mueven).
-   Para ítems base, se mueven creando una copia en extras
-   y marcando el original como "oculto".
 ══════════════════════════════════════════════ */
 function moveItem(sid, i, dir) {
-  const store   = STORES.find(s=>s.id===sid);
-  const total   = store.items.length;
-  const newIdx  = i + dir;
-  if (newIdx < 0 || newIdx >= total) return;
-
-  // Construir lista completa de ítems del store como objetos editables
-  // (combina BASE con overrides + extras en el orden actual)
-  const fullList = store.items.map((item, idx) => ({
-    n: item.n, q: item.q, p: item.p,
-    checked: !!S.checks[sid+'_'+idx]
-  }));
-
-  // Swap
-  [fullList[i], fullList[newIdx]] = [fullList[newIdx], fullList[i]];
-
-  // Guardar toda la lista reordenada como extras (reemplaza base + extras)
-  // y limpiar overrides/checks del store
-  S.extras[sid] = fullList.map(item => {
-    const obj = { n:item.n, q:item.q };
-    if (item.p !== undefined) obj.p = item.p;
-    return obj;
-  });
-
-  // Reconstruir checks con nuevos índices
-  const newChecks = {};
-  Object.keys(S.checks).forEach(k => {
-    if (!k.startsWith(sid+'_')) newChecks[k] = S.checks[k];
-  });
-  fullList.forEach((item, idx) => {
-    if (item.checked) newChecks[sid+'_'+idx] = true;
-  });
-  S.checks = newChecks;
-
-  // Limpiar overrides del store (ya están integrados en extras)
-  Object.keys(S.overrides).forEach(k => {
-    if (k.startsWith(sid+'_')) delete S.overrides[k];
-  });
-
-  // Vaciar items base del store para que buildStores use solo extras
-  // Hacemos esto marcando en BASE que este store ya tiene orden personalizado
-  if (!S.customOrder) S.customOrder = {};
-  S.customOrder[sid] = true;
-
-  buildStores(); saveS(); schedWrite(); render();
+  const list = S.lists[sid];
+  if (!list) return;
+  const newIdx = i + dir;
+  if (newIdx < 0 || newIdx >= list.length) return;
+  [list[i], list[newIdx]] = [list[newIdx], list[i]];
+  saveS(); schedWrite(); buildStores(); render();
 }
 
 /* ══════════════════════════════════════════════
    ELIMINAR ARTÍCULO
 ══════════════════════════════════════════════ */
 function deleteItem(sid, i) {
-  const store   = STORES.find(s=>s.id===sid);
-  const total   = store.items.length;
-
-  // Construir lista sin el ítem eliminado
-  const fullList = store.items
-    .map((item, idx) => ({
-      n:item.n, q:item.q, p:item.p,
-      checked: !!S.checks[sid+'_'+idx]
-    }))
-    .filter((_,idx) => idx !== i);
-
-  // Guardar como extras con orden personalizado
-  S.extras[sid] = fullList.map(item => {
-    const obj = { n:item.n, q:item.q };
-    if (item.p !== undefined) obj.p = item.p;
-    return obj;
-  });
-
-  // Reconstruir checks
-  const newChecks = {};
-  Object.keys(S.checks).forEach(k => {
-    if (!k.startsWith(sid+'_')) newChecks[k] = S.checks[k];
-  });
-  fullList.forEach((item, idx) => {
-    if (item.checked) newChecks[sid+'_'+idx] = true;
-  });
-  S.checks = newChecks;
-
-  // Limpiar overrides del store
-  Object.keys(S.overrides).forEach(k => {
-    if (k.startsWith(sid+'_')) delete S.overrides[k];
-  });
-
-  if (!S.customOrder) S.customOrder = {};
-  S.customOrder[sid] = true;
-
-  buildStores(); saveS(); schedWrite(); render();
+  const list = S.lists[sid];
+  if (!list || !list[i]) return;
+  list.splice(i, 1);
+  saveS(); schedWrite(); buildStores(); render();
   toast('🗑️ Artículo eliminado');
 }
 
-/* buildStores actualizado para respetar orden personalizado */
-function buildStores() {
-  STORES = BASE.map(b => {
-    const hasCustom = S.customOrder && S.customOrder[b.id];
-    let allItems;
-    if (hasCustom) {
-      // Orden personalizado: usar solo extras (ya contiene todo el store reordenado)
-      allItems = S.extras[b.id] || [];
-    } else {
-      // Orden base + extras al final
-      const extraItems = S.extras[b.id] || [];
-      allItems = [...b.items, ...extraItems];
-    }
-    return {
-      ...b,
-      items: allItems.map((item, i) => {
-        if (!hasCustom && i < b.items.length) {
-          const ov = S.overrides[b.id+'_'+i] || {};
-          return { n:item.n, q:ov.q??item.q, p:ov.p??item.p };
-        }
-        return { n:item.n, q:item.q, p:item.p };
-      })
-    };
-  });
+/* ══════════════════════════════════════════════
+   AGREGAR ARTÍCULO
+══════════════════════════════════════════════ */
+function addItem(sid, name, qty, price) {
+  if (!S.lists[sid]) S.lists[sid] = [];
+  const item = { n:name, q:qty, done:false };
+  if (price !== null) item.p = price;
+  S.lists[sid].push(item);
+  saveS(); schedWrite(); buildStores();
 }
 
 /* ══════════════════════════════════════════════
@@ -747,8 +671,7 @@ async function writeToD(){
   if(!ok){ syncSt='err'; updateSyncUI(); return; }
   syncSt='busy'; updateSyncUI();
   const body=JSON.stringify({
-    checks:S.checks, overrides:S.overrides,
-    extras:S.extras, customOrder:S.customOrder||{},
+    lists:S.lists,
     version:Date.now()
   });
   try {
@@ -792,10 +715,7 @@ async function readFromD(){
       }
       const driveVer=d.version||0;
       if(driveVer>S.lastVer){
-        if(d.checks)      S.checks      = d.checks;
-        if(d.overrides)   S.overrides   = d.overrides;
-        if(d.extras)      S.extras      = d.extras;
-        if(d.customOrder) S.customOrder = d.customOrder;
+        if(d.lists) S.lists = d.lists;
         S.lastVer=driveVer;
         buildStores(); saveS(); render();
         toast('🔄 Lista actualizada desde el otro dispositivo');
@@ -984,11 +904,7 @@ function confirmAdd(){
     return;
   }
   const sid=STORES[addSI].id;
-  if(!S.extras[sid]) S.extras[sid]=[];
-  const item={n:name,q:qty};
-  if(price!==null) item.p=price;
-  S.extras[sid].push(item);
-  buildStores(); saveS(); schedWrite();
+  addItem(sid, name, qty, price);
   closeAdd(); toast(`✓ "${name}" agregado`); setTab(addSI);
 }
 function closeAdd(){ document.getElementById('add-overlay').style.display='none'; }
