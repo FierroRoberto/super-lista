@@ -26,6 +26,10 @@
   --a:#7A4508;--am:#A65F0E;--al:#FDECD3;--ax:#FEF6EA;
   --c:#8C3219;--cm:#C94E2A;--cl:#FAE4DB;--cx:#FDF2EE;
   --p:#4840A8;--pm:#7068CC;--pl:#E8E6FC;--px:#F3F2FE;
+  --b:#1D5A8E;--bm:#2770B3;--bl:#DCEBF8;--bx:#F0F6FC;
+  --r:#8E2A5A;--rm:#B23A72;--rl:#F7DDE9;--rx:#FCF0F6;
+  --o:#4F5A12;--om:#66751A;--ol:#E6EDC8;--ox:#F6F8EA;
+  --g:#2C5961;--gm:#3A7681;--gl:#D7EAED;--gx:#EFF7F8;
   --ease:cubic-bezier(0.22,1,0.36,1);
 }
 /* Color de acento por tienda: una sola clase en la tarjeta, pestaña u hoja */
@@ -34,6 +38,10 @@
 .s1{--ac:var(--a);--acm:var(--am);--acl:var(--al);--acx:var(--ax)}
 .s2{--ac:var(--c);--acm:var(--cm);--acl:var(--cl);--acx:var(--cx)}
 .s3{--ac:var(--p);--acm:var(--pm);--acl:var(--pl);--acx:var(--px)}
+.s4{--ac:var(--b);--acm:var(--bm);--acl:var(--bl);--acx:var(--bx)}
+.s5{--ac:var(--r);--acm:var(--rm);--acl:var(--rl);--acx:var(--rx)}
+.s6{--ac:var(--o);--acm:var(--om);--acl:var(--ol);--acx:var(--ox)}
+.s7{--ac:var(--g);--acm:var(--gm);--acl:var(--gl);--acx:var(--gx)}
 
 html{-webkit-text-size-adjust:100%}
 body{font-family:'Nunito',system-ui,sans-serif;background:var(--bg);color:var(--text);height:100dvh;max-width:430px;margin:0 auto;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;overflow:hidden}
@@ -121,7 +129,19 @@ button:active:not(:disabled){transform:scale(.96)}
 /* ── Fila en modo edición: dos renglones para que todo mida 44px ── */
 .item-edit{position:relative;padding:8px 8px 10px;border-top:1px solid var(--border);background:var(--surface)}
 .ed-top{display:flex;align-items:center;gap:4px}
-.ed-name{flex:1;min-width:0;padding:0 6px;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.name-inp{flex:1;min-width:0;height:44px;padding:0 10px;margin:0 2px;border:1.5px solid var(--border);border-radius:10px;background:var(--surface2);font-size:16px;font-weight:700;color:var(--text);outline:none;text-overflow:ellipsis}
+.name-inp:focus{border-color:var(--tm);background:var(--surface)}
+.name-inp[aria-invalid=true]{border-color:var(--cm)}
+.card-head .sq{background:var(--surface);border-color:var(--acl);color:var(--ac)}
+.card-head .sq.del{background:var(--cx);border-color:var(--cl)}
+.add-store{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;margin-bottom:12px;border-radius:14px;border:2px dashed var(--border2);background:none;font-size:15px;font-weight:800;color:var(--text2)}
+.emoji-row{display:flex;flex-wrap:wrap;gap:6px}
+.emoji-opt{width:44px;height:44px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface2);font-size:20px}
+.emoji-opt[aria-pressed=true]{border-color:var(--acm);background:var(--acx);box-shadow:0 0 0 1.5px var(--acm)}
+.check-row{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 12px;margin:4px 0 14px;border:1.5px solid var(--border);border-radius:10px;background:var(--surface2);cursor:pointer}
+.check-row input{width:22px;height:22px;accent-color:var(--acm);flex-shrink:0}
+.check-row b{display:block;font-size:14.5px;font-weight:800}
+.check-row span{font-size:12.5px;color:var(--text2);font-weight:500}
 .sq{width:44px;height:44px;border-radius:10px;border:1.5px solid var(--border);background:var(--surface2);display:grid;place-items:center;font-size:14px;color:var(--text2);flex-shrink:0}
 .sq:disabled{opacity:.35;cursor:default}
 .sq.del{background:var(--cx);border-color:var(--cl);font-size:17px}
@@ -161,7 +181,7 @@ button:active:not(:disabled){transform:scale(.96)}
 .form-2col{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .btn-primary,.btn-secondary{display:block;width:100%;min-height:48px;margin-bottom:8px;border-radius:10px;font-size:15px}
 .btn-primary{background:var(--tm);color:#fff;border:none;font-weight:800}
-.s1 .btn-primary,.s2 .btn-primary,.s3 .btn-primary{background:var(--acm)}
+.sheet[class*=" s"] .btn-primary{background:var(--acm)}
 .btn-secondary{background:none;border:1.5px solid var(--border);color:var(--text2);font-weight:700}
 .btn-secondary.danger{color:var(--c)}
 .status-row{display:flex;align-items:flex-start;gap:9px;padding:10px 12px;border-radius:8px;margin-bottom:8px;font-size:13.5px}
@@ -209,7 +229,7 @@ button:active:not(:disabled){transform:scale(.96)}
 </header>
 
 <div id="edit-banner" class="edit-ban" hidden>
-  <span>✏️ Modo edición: mueve, edita o elimina</span>
+  <span>✏️ Modo edición: renombra, mueve o elimina</span>
   <button class="edit-done" data-act="edit">Listo ✓</button>
 </div>
 
@@ -224,13 +244,7 @@ button:active:not(:disabled){transform:scale(.96)}
   </div>
 </section>
 
-<nav class="tabs" aria-label="Tiendas">
-  <button class="tab sall" data-act="tab" data-tab="-1" aria-pressed="true">Todas</button>
-  <button class="tab s0" data-act="tab" data-tab="0" aria-pressed="false">🏪 Walmart</button>
-  <button class="tab s1" data-act="tab" data-tab="1" aria-pressed="false">🏪 SAM'S</button>
-  <button class="tab s2" data-act="tab" data-tab="2" aria-pressed="false">🏪 HEB</button>
-  <button class="tab s3" data-act="tab" data-tab="3" aria-pressed="false">🥦 Frutas</button>
-</nav>
+<nav class="tabs" id="tabs" aria-label="Tiendas"></nav>
 
 <main class="content" id="content"></main>
 <button class="fab" data-act="add">＋ Agregar artículo</button>
@@ -240,6 +254,9 @@ button:active:not(:disabled){transform:scale(.96)}
 </div>
 <div class="overlay" id="add-overlay" hidden>
   <div class="sheet" id="add-sheet" role="dialog" aria-modal="true" aria-labelledby="add-title" tabindex="-1"></div>
+</div>
+<div class="overlay" id="store-overlay" hidden>
+  <div class="sheet" id="store-sheet" role="dialog" aria-modal="true" aria-labelledby="store-title" tabindex="-1"></div>
 </div>
 <div id="toasts" role="status" aria-live="polite"></div>
 <div id="sr" class="sr" aria-live="polite"></div>
@@ -303,12 +320,13 @@ const offline = () => navigator.onLine === false;
 
 /* ══════════════════════════════════════════════
    ESTADO
+   S.stores = [{id, name, emoji, c, prices}, ...] tiendas en orden de pestaña.
    S.lists[sid] = [{n, q, p, done}, ...] es la única fuente de verdad.
-   A Drive solo viajan {lists, version}; lo demás es local.
+   A Drive viajan {lists, stores, version}; lo demás es local.
 ══════════════════════════════════════════════ */
 const LS_KEY = 'superLista_v6';
 let S = {
-  lists:{},
+  lists:{}, stores:null,
   fileId:'', clientId:'',
   token:'', tokenAt:0, lastVer:0,
   dirty:''          // File ID para el que hay cambios locales aún sin subir
@@ -318,11 +336,24 @@ let syncSt='off', pollTmr=null, writeTmr=null;
 
 const seedList = b => b.items.map(it => ({ n:it.n, q:it.q, p:it.p, done:false }));
 const listOf = sid => S.lists[sid] || [];
+const NCOL = 8;                                   // colores disponibles: .s0 … .s7
+const baseStores = () => BASE.map(({id,name,emoji,c,prices}) => ({id,name,emoji,c,prices}));
+const storeIdx = sid => S.stores.findIndex(s => s.id===sid);
+const storeOf = sid => S.stores.find(s => s.id===sid);
 
-/* Garantiza que cada tienda tenga su arreglo (también tras recibir datos de Drive) */
+/* Garantiza tiendas válidas y que cada una tenga su arreglo (también tras recibir datos de Drive) */
 function normalizeLists(){
   if (!S.lists || typeof S.lists !== 'object') S.lists = {};
-  BASE.forEach(b => { if (!Array.isArray(S.lists[b.id])) S.lists[b.id] = seedList(b); });
+  if (!Array.isArray(S.stores) || !S.stores.length) S.stores = baseStores();
+  S.stores = S.stores.filter(s => s && s.id).map(s => ({
+    id:String(s.id), name:String(s.name||'Tienda'), emoji:s.emoji||'🏪',
+    c:((+s.c||0)%NCOL+NCOL)%NCOL, prices:s.prices!==false
+  }));
+  S.stores.forEach(s => {
+    if (Array.isArray(S.lists[s.id])) return;
+    const b = BASE.find(x => x.id===s.id);
+    S.lists[s.id] = b ? seedList(b) : [];
+  });
 }
 
 function loadS() {
@@ -380,7 +411,7 @@ const pct = (done,n) => n ? Math.round(done/n*100) : 0;
 
 function updateTotals(){
   let n=0, done=0, total=0;
-  for (const b of BASE) {
+  for (const b of S.stores) {
     const st = stats(b);
     n += st.n; done += st.done; total += st.sum||0;
     const card = $('card_'+b.id);
@@ -427,7 +458,7 @@ function editRowHTML(b, it, i){
     <div class="ed-top">
       <button class="sq" data-act="move" data-d="-1" aria-label="Subir ${n}">▲</button>
       <button class="sq" data-act="move" data-d="1" aria-label="Bajar ${n}">▼</button>
-      <div class="ed-name">${n}</div>
+      <input class="name-inp" value="${n}" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Nombre del artículo">
       <button class="sq del" data-act="del" aria-label="Eliminar ${n}">🗑</button>
     </div>
     <div class="ed-bot">
@@ -454,7 +485,10 @@ function cardHTML(b){
         <h2 class="card-title">${b.emoji} ${esc(b.name)}</h2>
         <div class="card-sub">${subText(st)}</div>
       </div>
-      ${editMode?'':`<button class="reset-btn" data-act="reset" aria-label="Desmarcar todo en ${esc(b.name)}">↺ Reset</button>`}
+      ${editMode
+        ? `<button class="sq" data-act="store-edit" aria-label="Editar tienda ${esc(b.name)}">✎</button>
+           <button class="sq del" data-act="store-del" aria-label="Eliminar tienda ${esc(b.name)}">🗑</button>`
+        : `<button class="reset-btn" data-act="reset" aria-label="Desmarcar todo en ${esc(b.name)}">↺ Reset</button>`}
     </div>
     <div class="prog-wrap">
       <div class="prog"><div class="prog-fill" style="--v:${st.n?st.done/st.n:0}"></div></div>
@@ -465,8 +499,16 @@ function cardHTML(b){
   </section>`;
 }
 
+function renderTabs(){
+  const t = (cls, i, label) => `<button class="tab ${cls}" data-act="tab" data-tab="${i}" aria-pressed="${tab===i}">${label}</button>`;
+  $('tabs').innerHTML = t('sall', -1, 'Todas') + S.stores.map((s,i) => t('s'+s.c, i, `${s.emoji} ${esc(s.name)}`)).join('');
+}
+
 function render(){
-  $('content').innerHTML = (tab<0 ? BASE : [BASE[tab]]).map(cardHTML).join('');
+  if (!S.stores[tab]) tab = -1;
+  renderTabs();
+  $('content').innerHTML = (tab<0 ? S.stores : [S.stores[tab]]).map(cardHTML).join('')
+    + (editMode ? `<button class="add-store" data-act="store-new">＋ Agregar tienda</button>` : '');
   if (editMode) document.querySelectorAll('.list').forEach(syncEdit);
   updateTotals();
 }
@@ -482,10 +524,13 @@ function syncEdit(box){
 }
 
 function setTab(t){
-  tab = BASE[t] ? t : -1;
-  document.querySelectorAll('.tab').forEach(el => el.setAttribute('aria-pressed', +el.dataset.tab===tab));
+  const tabFocused = document.activeElement?.classList.contains('tab');
+  tab = S.stores[t] ? t : -1;
   render();
   $('content').scrollTop = 0;
+  const on = $('tabs').querySelector('[aria-pressed=true]');
+  on?.scrollIntoView({block:'nearest', inline:'nearest'});
+  if (tabFocused) on?.focus();
 }
 
 function toggleEdit(){
@@ -555,7 +600,7 @@ function toggle(el, e){
 }
 
 function resetStore(el){
-  const card = el.closest('.card'), b = BASE.find(x => x.id===card.dataset.sid);
+  const card = el.closest('.card'), b = storeOf(card.dataset.sid);
   listOf(b.id).forEach(it => it.done = false);
   changed();
   card.outerHTML = cardHTML(b);
@@ -578,6 +623,23 @@ function setPrice(inp){
   ctx(inp).it.p = v;
   changed();
   updateTotals();
+}
+
+/* Nombre: se guarda mientras se escribe; si se deja vacío, vuelve al último nombre válido */
+function setName(inp){
+  const v = inp.value.trim();
+  inp.toggleAttribute('aria-invalid', !v);
+  if (!v) return;
+  const {row, it} = ctx(inp);
+  if (v === it.n) return;
+  it.n = v;
+  changed();
+  row.querySelectorAll('[aria-label]').forEach(b => {
+    if (b !== inp) b.setAttribute('aria-label', b.getAttribute('aria-label').replace(/(de |Subir |Bajar |Eliminar ).*$/, (_, w) => w + v));
+  });
+}
+function fixName(inp){
+  if (!inp.value.trim()) { inp.value = ctx(inp).it.n; inp.removeAttribute('aria-invalid'); }
 }
 
 function moveItem(el){
@@ -703,6 +765,7 @@ async function writeToD(){
   const sent = rev;
   const body=JSON.stringify({
     lists:S.lists,
+    stores:S.stores,
     version:Date.now()
   });
   let fail = '';
@@ -749,12 +812,15 @@ async function readFromD(manual){
       const driveVer = d ? (d.version||0) : 0;
       /* Si el usuario tocó algo mientras llegaba la respuesta, no se pisa */
       if (d && driveVer>S.lastVer && !pending()) {
-        const before = JSON.stringify(S.lists);
+        const snap = () => JSON.stringify([S.lists, S.stores]);
+        const before = snap();
         if(d.lists) S.lists = d.lists;
+        if(Array.isArray(d.stores) && d.stores.length) S.stores = d.stores;
         normalizeLists();
         S.lastVer=driveVer;
         saveS();
-        if (JSON.stringify(S.lists) !== before) {
+        if (snap() !== before) {
+          if (storeSid && !storeOf(storeSid)) closeStore();   // la tienda en edición se borró en el otro celular
           render();
           toast('🔄 Lista actualizada desde el otro dispositivo');
         }
@@ -906,7 +972,7 @@ function openAdd(){
   $('add-sheet').innerHTML=`
     <h2 class="sheet-title" id="add-title">¿A qué tienda lo agregas?</h2>
     <p class="sheet-sub">Selecciona el grupo donde irá el nuevo artículo.</p>
-    ${BASE.map((b,i)=>`
+    ${S.stores.map((b,i)=>`
       <button class="store-opt s${b.c}" data-act="add-store" data-si="${i}">
         <span class="so-emoji" aria-hidden="true">${b.emoji}</span>
         <span class="so-info"><span class="so-name">${esc(b.name)}</span><br><span class="so-count">${listOf(b.id).length} artículos</span></span>
@@ -917,7 +983,7 @@ function openAdd(){
 }
 
 function selectAddStore(i){
-  addSI=i; const b=BASE[i];
+  addSI=i; const b=S.stores[i];
   $('add-sheet').className = 'sheet s'+b.c;
   $('add-sheet').innerHTML=`
     <form id="add-form" novalidate>
@@ -950,7 +1016,8 @@ function confirmAdd(){
   if(!name){ nameEl.setAttribute('aria-invalid','true'); nameEl.focus(); return; }
   const qty=Math.max(1,parseInt($('add-qty').value)||1);
   const pe=$('add-price');
-  const b=BASE[addSI];
+  const b=S.stores[addSI];
+  if(!b){ closeAdd(); return; }
   const item={ n:name, q:qty, done:false };
   if(!pe.disabled) item.p=parseInt(pe.value)||0;
   S.lists[b.id].push(item);
@@ -961,6 +1028,92 @@ function confirmAdd(){
   toast(`✓ «${name}» agregado`);
 }
 function closeAdd(){ hideSheet('add-overlay'); }
+
+/* ── Tiendas: crear, renombrar, eliminar ── */
+const EMOJIS = ['🏪','🛒','🥦','🍎','🥩','🍞','🧀','🐟','💊','🧴','🐶','🏬'];
+let storeSid = null, storeEmoji = '🏪';
+
+function freeColor(){
+  const used = S.stores.map(s => s.c);
+  for (let c=0; c<NCOL; c++) if (!used.includes(c)) return c;
+  return S.stores.length % NCOL;
+}
+
+function openStore(sid){
+  const s = sid ? storeOf(sid) : null;
+  if (sid && !s) return;
+  storeSid = sid || null;
+  storeEmoji = s ? s.emoji : '🏪';
+  const c = s ? s.c : freeColor();
+  $('store-sheet').className = 'sheet s'+c;
+  $('store-sheet').innerHTML = `
+    <form id="store-form" novalidate>
+      <h2 class="sheet-title" id="store-title">${s?'Editar tienda':'Nueva tienda'}</h2>
+      <p class="sheet-sub">${s?`Cambia el nombre, el ícono o si lleva precios.`:'Aparecerá como una pestaña nueva en los dos celulares.'}</p>
+      <div class="field">
+        <label class="field-lbl" for="store-name">Nombre</label>
+        <input id="store-name" placeholder="Ej. Costco, Farmacia…" maxlength="30" autocomplete="off" enterkeyhint="done" value="${s?esc(s.name):''}">
+      </div>
+      <div class="field">
+        <span class="field-lbl" id="emoji-lbl">Ícono</span>
+        <div class="emoji-row" role="group" aria-labelledby="emoji-lbl">
+          ${EMOJIS.map(e => `<button type="button" class="emoji-opt" data-act="store-emoji" data-e="${e}" aria-pressed="${e===storeEmoji}">${e}</button>`).join('')}
+        </div>
+      </div>
+      <label class="check-row">
+        <input type="checkbox" id="store-prices" ${!s||s.prices?'checked':''}>
+        <span><b>Con precios</b><span>Los artículos marcados suman al total</span></span>
+      </label>
+      <button type="submit" class="btn-primary">${s?'Guardar cambios':'＋ Crear tienda'}</button>
+      <button type="button" class="btn-secondary" data-act="store-close">Cancelar</button>
+    </form>`;
+  showSheet('store-overlay');
+  $('store-name').focus();
+}
+
+function pickEmoji(el){
+  storeEmoji = el.dataset.e;
+  $('store-sheet').querySelectorAll('.emoji-opt').forEach(b => b.setAttribute('aria-pressed', b===el));
+}
+
+function saveStore(){
+  const nameEl = $('store-name'), name = nameEl.value.trim();
+  if (!name) { nameEl.setAttribute('aria-invalid','true'); nameEl.focus(); return; }
+  const prices = $('store-prices').checked;
+  let i;
+  if (storeSid) {
+    const s = storeOf(storeSid);
+    if (!s) { closeStore(); return; }
+    Object.assign(s, { name, emoji:storeEmoji, prices });
+    i = storeIdx(s.id);
+  } else {
+    const s = { id:'st_'+Date.now().toString(36), name, emoji:storeEmoji, c:freeColor(), prices };
+    S.stores.push(s);
+    S.lists[s.id] = [];
+    i = S.stores.length-1;
+  }
+  changed();
+  closeStore();
+  if (storeSid) render(); else setTab(i);
+  toast(storeSid ? `✓ Tienda «${name}» actualizada` : `✓ Tienda «${name}» creada`);
+}
+
+function deleteStore(el){
+  const sid = el.closest('.card').dataset.sid, s = storeOf(sid);
+  if (!s) return;
+  if (S.stores.length < 2) { toast('Debe quedar al menos una tienda'); return; }
+  const n = listOf(sid).length;
+  if (!confirm(`¿Eliminar la tienda «${s.name}»${n?` y sus ${n} artículo${n>1?'s':''}`:''}?\nEsto no se puede deshacer.`)) return;
+  const i = storeIdx(sid);
+  S.stores.splice(i, 1);
+  delete S.lists[sid];
+  if (tab === i) tab = -1; else if (tab > i) tab--;
+  changed();
+  render();
+  toast(`🗑️ Tienda «${s.name}» eliminada`);
+}
+
+function closeStore(){ hideSheet('store-overlay'); }
 
 /* ══════════════════════════════════════════════
    TOAST
@@ -983,28 +1136,37 @@ const ACTIONS = {
   tab:el => setTab(+el.dataset.tab),
   toggle, reset:resetStore, qty:setQty, move:moveItem, del:deleteItem,
   'cfg-auth':saveCfgAndAuth, 'cfg-save':saveOnlyAndClose, 'cfg-off':disconnect, 'cfg-close':closeCfg,
-  'add-store':el => selectAddStore(+el.dataset.si), 'add-back':openAdd, 'add-close':closeAdd
+  'add-store':el => selectAddStore(+el.dataset.si), 'add-back':openAdd, 'add-close':closeAdd,
+  'store-new':() => openStore(), 'store-edit':el => openStore(el.closest('.card').dataset.sid),
+  'store-del':deleteStore, 'store-emoji':pickEmoji, 'store-close':closeStore
 };
 
 document.addEventListener('click', e => {
-  if (e.target.classList.contains('overlay')) { closeCfg(); closeAdd(); return; }   // toque fuera de la hoja
+  if (e.target.classList.contains('overlay')) { closeCfg(); closeAdd(); closeStore(); return; }   // toque fuera de la hoja
   const el = e.target.closest('[data-act]');
   if (el && !el.disabled) ACTIONS[el.dataset.act]?.(el, e);
 });
 
 document.addEventListener('keydown', e => {
-  if (e.key==='Escape') { closeCfg(); closeAdd(); }
+  if (e.key==='Escape') { closeCfg(); closeAdd(); closeStore(); }
+  else if (e.key==='Enter' && e.target.matches('.name-inp')) e.target.blur();
   else if ((e.key===' ' || e.key==='Enter') && e.target.matches('.item')) { e.preventDefault(); toggle(e.target); }
 });
 
 document.addEventListener('input', e => {
   if (e.target.classList.contains('price-inp')) setPrice(e.target);
-  else if (e.target.id==='add-name') e.target.removeAttribute('aria-invalid');
+  else if (e.target.classList.contains('name-inp')) setName(e.target);
+  else if (e.target.id==='add-name' || e.target.id==='store-name') e.target.removeAttribute('aria-invalid');
 });
 
 document.addEventListener('submit', e => {
   e.preventDefault();
   if (e.target.id==='add-form') confirmAdd();
+  else if (e.target.id==='store-form') saveStore();
+});
+
+document.addEventListener('change', e => {
+  if (e.target.classList.contains('name-inp')) fixName(e.target);
 });
 
 /* Al guardar el teléfono se sube lo pendiente; al volver se trae lo nuevo */

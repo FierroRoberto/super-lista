@@ -1,8 +1,8 @@
 /**
- * Service Worker — Lista del Súper v4
+ * Service Worker — Lista del Súper v5
  * Network-First para la página · Cache-First para assets · Sin caché para Drive API
  */
-const CACHE  = 'super-lista-v4';
+const CACHE  = 'super-lista-v5';
 const ASSETS = ['./index.html','./manifest.json','./icons/icon-192.png','./icons/icon-512.png'];
 
 self.addEventListener('install',  e => {
