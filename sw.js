@@ -1,8 +1,8 @@
 /**
- * Service Worker — Lista del Súper v3
- * Cache-First para assets locales · Sin caché para Drive API
+ * Service Worker — Lista del Súper v4
+ * Network-First para la página · Cache-First para assets · Sin caché para Drive API
  */
-const CACHE  = 'super-lista-v3';
+const CACHE  = 'super-lista-v4';
 const ASSETS = ['./index.html','./manifest.json','./icons/icon-192.png','./icons/icon-512.png'];
 
 self.addEventListener('install',  e => {
@@ -36,6 +36,21 @@ self.addEventListener('fetch', e => {
         caches.open(CACHE).then(c => c.put(e.request, clone));
         return res;
       }))
+    );
+    return;
+  }
+
+  // La página (index.html) → Network-First: una versión nueva llega sola;
+  // sin red se sirve la copia guardada.
+  if (e.request.mode === 'navigate') {
+    e.respondWith(
+      fetch(e.request).then(res => {
+        if (res.ok) {
+          const clone = res.clone();
+          caches.open(CACHE).then(c => c.put('./index.html', clone));
+        }
+        return res;
+      }).catch(() => caches.match('./index.html'))
     );
     return;
   }

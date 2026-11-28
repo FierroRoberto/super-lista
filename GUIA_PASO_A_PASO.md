@@ -15,21 +15,16 @@
 
 ### Paso 1.3 — Subir los archivos
 - En tu nuevo repo, clic en **"uploading an existing file"**
-- Arrastra **todos** estos archivos:
-  - `index.html`
-  - `manifest.json`
-  - `sw.js`
-  - `super_estado.json`
-  - `_config.yml`
-  - `.nojekyll`
-  - `clear-cache.html`
+- Arrastra **el contenido** de la carpeta `super-lista` (no la carpeta en sí):
+  - `index.html`, `manifest.json`, `sw.js`, `super_estado.json`, `clear-cache.html`
+  - `README.md` y `GUIA_PASO_A_PASO.md` (opcionales)
   - Carpeta `icons/` completa (todos los PNG)
-  - Carpeta `.github/` completa (con `workflows/deploy.yml`)
 - Clic en **Commit changes**
 
 ### Paso 1.4 — Activar GitHub Pages
-- En tu repo → **Settings** → menú izquierdo **Pages**
-- En **Source** selecciona **GitHub Actions** → **Save**
+- En tu repo → **Settings** → **Pages**
+- En **Source** elige **Deploy from a branch**
+- Branch: **main** · carpeta: **/ (root)** → **Save**
 - Espera ~2 minutos → tu URL será:
   `https://fierroroberto.github.io/super-lista/`
 
@@ -77,7 +72,7 @@
 
 ### Paso 3.1 — Subir el archivo de estado
 - Ve a https://drive.google.com
-- Arrastra el archivo `super_estado.json` a Drive
+- Arrastra el archivo `super_estado.json` a Drive (contiene `{"lists":{},"version":0}`)
 
 ### Paso 3.2 — Obtener el File ID
 - Clic derecho en `super_estado.json` → **Compartir**
@@ -130,7 +125,7 @@
 
 1. En **Dispositivo 1**: marca un artículo
 2. Espera **10 segundos**
-3. En **Dispositivo 2**: toca **↻ Sync**
+3. En **Dispositivo 2**: toca la barra de estado (↻)
 4. El artículo debe aparecer marcado + toast **"🔄 Lista actualizada"**
 
 ---
@@ -145,7 +140,7 @@
 | Mover artículo          | **✏️** → botones ▲ ▼                      |
 | Eliminar artículo       | **✏️** → botón 🗑                          |
 | Agregar artículo        | Botón **＋** (parte inferior)             |
-| Sync manual             | Toca **↻ Sync**                           |
+| Sync manual             | Toca la barra de estado (↻)               |
 | Renovar sesión          | **⚙️** → "↻ Reconectar con Google"       |
 | Total general           | Siempre visible arriba de las pestañas    |
 
