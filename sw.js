@@ -1,8 +1,10 @@
 /**
- * Service Worker — Lista del Súper v5
- * Network-First para la página · Cache-First para assets · Sin caché para Drive API
+ * Service Worker — Lista del Súper v6
+ * La app abre SIEMPRE desde la copia del celular (al instante, haya o no señal)
+ * y en segundo plano descarga la versión nueva para la siguiente vez.
+ * Google Drive y el inicio de sesión nunca se guardan en caché.
  */
-const CACHE  = 'super-lista-v5';
+const CACHE  = 'super-lista-v6';
 const ASSETS = ['./index.html','./manifest.json','./icons/icon-192.png','./icons/icon-512.png'];
 
 self.addEventListener('install',  e => {
@@ -15,63 +17,45 @@ self.addEventListener('activate', e => {
       .then(() => self.clients.claim())
   );
 });
+
+/* Guarda en caché una respuesta correcta */
+function put(req, res){
+  if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+  return res;
+}
+
 self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
 
-  // APIs de Google → siempre red (nunca cachear tokens ni datos)
-  if (url.hostname.endsWith('googleapis.com') ||
-      url.hostname.endsWith('accounts.google.com')) {
+  // Tipografía (Google Fonts) → caché primero. Va antes que la regla de googleapis
+  // porque fonts.googleapis.com también termina en googleapis.com.
+  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+    e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(res => put(e.request, res))));
+    return;
+  }
+
+  // APIs de Google (Drive, inicio de sesión) → siempre red, nunca caché
+  if (url.hostname.endsWith('googleapis.com') || url.hostname.endsWith('accounts.google.com')) {
     e.respondWith(fetch(e.request).catch(() =>
-      new Response(JSON.stringify({error:'offline'}),
-        {status:503, headers:{'Content-Type':'application/json'}})
+      new Response(JSON.stringify({error:'offline'}), {status:503, headers:{'Content-Type':'application/json'}})
     ));
     return;
   }
 
-  // Google Fonts → Cache-First
-  if (url.hostname.includes('fonts.')) {
-    e.respondWith(
-      caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
-        const clone = res.clone();
-        caches.open(CACHE).then(c => c.put(e.request, clone));
-        return res;
-      }))
-    );
-    return;
-  }
-
-  // La página (index.html) → Network-First: una versión nueva llega sola;
-  // sin red se sirve la copia guardada.
+  // La página → abre al instante desde la copia guardada y actualiza en segundo plano.
+  // Así una red lenta o colgada nunca deja la app en la pantalla verde.
   if (e.request.mode === 'navigate') {
-    e.respondWith(
-      fetch(e.request).then(res => {
-        if (res.ok) {
-          const clone = res.clone();
-          caches.open(CACHE).then(c => c.put('./index.html', clone));
-        }
-        return res;
-      }).catch(() => caches.match('./index.html'))
-    );
+    const fresh = fetch(e.request).then(res => put('./index.html', res));
+    e.waitUntil(fresh.catch(() => {}));
+    e.respondWith(caches.match('./index.html').then(hit => hit || fresh));
     return;
   }
 
-  // Assets locales → Cache-First con fallback a network
-  e.respondWith(
-    caches.match(e.request).then(hit => {
-      if (hit) return hit;
-      return fetch(e.request).then(res => {
-        if (res.ok) {
-          const clone = res.clone();
-          caches.open(CACHE).then(c => c.put(e.request, clone));
-        }
-        return res;
-      }).catch(() => e.request.mode === 'navigate'
-        ? caches.match('./index.html') : undefined
-      );
-    })
-  );
+  // Íconos y demás archivos propios → caché primero
+  e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(res => put(e.request, res))));
 });
 
-self.addEventListener("message", e => {
-  if (e.data && e.data.type === "SKIP_WAITING") self.skipWaiting();
+self.addEventListener('message', e => {
+  if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
